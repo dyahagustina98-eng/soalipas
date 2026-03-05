@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EcoQuiz - Side-by-Side Battle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+            color: white;
+        }
+        .player-area {
+            height: 100vh;
+            width: 50vw;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+        .p1-area { 
+            background: linear-gradient(to right, #1e3a8a, #0f172a); 
+            border-right: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        .p2-area { 
+            background: linear-gradient(to left, #064e3b, #0f172a);
+        }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.1s;
+            touch-action: manipulation;
+            width: 100%;
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .correct { background-color: #10b981 !important; border-color: #34d399 !important; }
+        .wrong { background-color: #ef4444 !important; border-color: #f87171 !important; }
+        
+        #menu-screen {
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+        }
+        .floating { animation: float 3s infinite ease-in-out; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Screen: Main Menu -->
+    <div id="menu-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center">
+        <div class="floating text-7xl mb-6">🌏</div>
+        <h1 class="text-5xl md:text-7xl font-black mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
+            ECO BATTLE
+        </h1>
+        <p class="text-slate-400 mb-12 text-lg">Tantangan IPAS: Pencemaran Lingkungan</p>
+        
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-2xl justify-center">
+            <button onclick="startMode('solo')" class="flex-1 py-6 bg-blue-600 hover:bg-blue-500 rounded-3xl font-bold text-xl shadow-2xl transition transform hover:-translate-y-1">
+                👤 Mode Solo
+            </button>
+            <button onclick="startMode('duel')" class="flex-1 py-6 bg-emerald-600 hover:bg-emerald-500 rounded-3xl font-bold text-xl shadow-2xl transition transform hover:-translate-y-1">
+                ⚔️ Duel Sampingan
+            </button>
+        </div>
+        <p class="mt-12 text-sm text-slate-500 italic">Terbaik dimainkan pada layar lebar atau tablet posisi mendatar.</p>
+    </div>
+
+    <!-- Screen: Solo Mode -->
+    <div id="solo-screen" class="hidden h-screen flex flex-col p-6 items-center justify-center bg-slate-900">
+        <div class="w-full max-w-2xl glass-card p-8 rounded-3xl bg-white/5 border border-white/10 shadow-2xl">
+             <div class="flex justify-between mb-6 items-center">
+                <span id="solo-progress" class="px-4 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm font-black uppercase">Soal 1/10</span>
+                <button onclick="location.reload()" class="text-slate-500 hover:text-white transition">✖ Keluar</button>
+             </div>
+             <h2 id="solo-question" class="text-3xl font-bold mb-10 text-center leading-relaxed">...</h2>
+             <div id="solo-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+    </div>
+
+    <!-- Screen: Duel Mode (Side-by-Side) -->
+    <div id="duel-screen" class="hidden h-screen flex flex-row overflow-hidden">
+        <!-- Player 1 Area (Left) -->
+        <div class="player-area p1-area">
+            <div class="absolute top-8 left-8 right-8 flex justify-between items-center">
+                <div class="flex flex-col">
+                    <span class="text-xs uppercase tracking-widest text-blue-300 font-bold">Pemain 1</span>
+                    <span class="text-4xl font-black text-blue-400" id="p1-score">0</span>
+                </div>
+                <span id="p1-status" class="px-4 py-1 bg-blue-400/10 rounded-lg text-sm font-bold text-blue-400">READY</span>
+            </div>
+            <div class="w-full max-w-md">
+                <p id="p1-q-text" class="text-xl font-bold mb-8 text-center min-h-[4rem]">...</p>
+                <div id="p1-options" class="grid grid-cols-1 gap-3"></div>
+            </div>
+        </div>
+
+        <!-- Player 2 Area (Right) -->
+        <div class="player-area p2-area">
+            <div class="absolute top-8 left-8 right-8 flex justify-between items-center text-right">
+                <span id="p2-status" class="px-4 py-1 bg-emerald-400/10 rounded-lg text-sm font-bold text-emerald-400">READY</span>
+                <div class="flex flex-col">
+                    <span class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Pemain 2</span>
+                    <span class="text-4xl font-black text-emerald-400" id="p2-score">0</span>
+                </div>
+            </div>
+            <div class="w-full max-w-md">
+                <p id="p2-q-text" class="text-xl font-bold mb-8 text-center min-h-[4rem]">...</p>
+                <div id="p2-options" class="grid grid-cols-1 gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen: Final Result -->
+    <div id="result-screen" class="hidden fixed inset-0 z-[60] bg-slate-950/98 flex flex-col items-center justify-center p-8 text-center">
+        <div id="winner-icon" class="text-9xl mb-6">🏆</div>
+        <h2 id="winner-title" class="text-5xl font-black mb-4 italic text-white uppercase tracking-tighter">PEMAIN 1 MENANG!</h2>
+        <p id="winner-desc" class="text-xl text-slate-400 mb-12">Skor Akhir: 80 vs 60</p>
+        <button onclick="location.reload()" class="px-12 py-5 bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-black text-xl rounded-full hover:scale-110 transition shadow-2xl">
+            MAIN LAGI
+        </button>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Apa zat utama yang menyebabkan hujan asam?", a: ["Oksigen murni", "Belerang Dioksida", "Uap Air", "Helium"], c: 1 },
+            { q: "Zat yang mengontaminasi dan merusak lingkungan disebut...", a: ["Nutrisi", "Polutan", "Katalis", "Enzim"], c: 1 },
+            { q: "Tanaman yang mampu menyerap logam berat di air adalah...", a: ["Mawar", "Eceng Gondok", "Pohon Jati", "Rumput Teki"], c: 1 },
+            { q: "Efek rumah kaca paling banyak disebabkan oleh gas...", a: ["Oksigen", "Karbon Dioksida", "Hidrogen", "Neon"], c: 1 },
+            { q: "Gangguan pendengaran akibat kebisingan termasuk pencemaran...", a: ["Tanah", "Udara", "Suara", "Cahaya"], c: 2 },
+            { q: "Sampah yang mengandung bahan kimia berbahaya disebut limbah...", a: ["Organik", "B3", "Hutan", "Dapur"], c: 1 },
+            { q: "Pembersihan lingkungan menggunakan makhluk hidup disebut...", a: ["Bioremediasi", "Erosi", "Abrasi", "Oksidasi"], c: 0 },
+            { q: "Akibat utama penumpukan plastik di samudra adalah...", a: ["Air lebih biru", "Rantai makanan terganggu", "Ikan bertambah", "Arus tenang"], c: 1 },
+            { q: "Menanam kembali hutan gundul disebut...", a: ["Irigasi", "Reboisasi", "Kultivasi", "Eksploitasi"], c: 1 },
+            { q: "Limbah sayuran dan buah termasuk dalam kategori...", a: ["Anorganik", "Organik", "Kimia", "Medis"], c: 1 }
+        ];
+
+        let curIdx = 0;
+        let p1Score = 0;
+        let p2Score = 0;
+        let soloScore = 0;
+        let answeredP1 = false;
+        let answeredP2 = false;
+        let gameActive = false;
+
+        function startMode(mode) {
+            document.getElementById('menu-screen').classList.add('hidden');
+            // Reset state
+            curIdx = 0;
+            p1Score = 0;
+            p2Score = 0;
+            soloScore = 0;
+
+            if(mode === 'solo') {
+                document.getElementById('solo-screen').classList.remove('hidden');
+                loadSoloQuestion();
+            } else {
+                document.getElementById('duel-screen').classList.remove('hidden');
+                loadDuelQuestion();
+            }
+        }
+
+        // --- SOLO MODE ---
+        function loadSoloQuestion() {
+            if(curIdx >= questions.length) return endSolo();
+            const q = questions[curIdx];
+            document.getElementById('solo-progress').innerText = `Soal ${curIdx + 1}/10`;
+            document.getElementById('solo-question').innerText = q.q;
+            const container = document.getElementById('solo-options');
+            container.innerHTML = '';
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-6 text-left rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-blue-500 transition font-bold text-lg";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if(i === q.c) {
+                        btn.classList.add('correct');
+                        soloScore += 10;
+                    } else {
+                        btn.classList.add('wrong');
+                    }
+                    setTimeout(() => { curIdx++; loadSoloQuestion(); }, 700);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function endSolo() {
+            showResultScreen("Solo", soloScore);
+        }
+
+        // --- DUEL MODE (SIDE-BY-SIDE) ---
+        function loadDuelQuestion() {
+            if(curIdx >= questions.length) return endDuel();
+            
+            answeredP1 = false;
+            answeredP2 = false;
+            gameActive = true;
+            
+            const q = questions[curIdx];
+            
+            document.getElementById('p1-q-text').innerText = q.q;
+            document.getElementById('p2-q-text').innerText = q.q;
+            document.getElementById('p1-status').innerText = `SOAL ${curIdx+1}`;
+            document.getElementById('p2-status').innerText = `SOAL ${curIdx+1}`;
+
+            renderOptions('p1', q);
+            renderOptions('p2', q);
+        }
+
+        function renderOptions(player, q) {
+            const container = document.getElementById(`${player}-options`);
+            container.innerHTML = '';
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn p-5 rounded-2xl text-base font-bold min-h-[4rem] flex items-center justify-center text-center shadow-lg";
+                btn.innerText = opt;
+                btn.onclick = () => handleDuelClick(player, i, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleDuelClick(player, index, btn) {
+            if (!gameActive) return;
+            if (player === 'p1' && answeredP1) return;
+            if (player === 'p2' && answeredP2) return;
+
+            const q = questions[curIdx];
+            const isCorrect = index === q.c;
+
+            if (player === 'p1') {
+                answeredP1 = true;
+                if(isCorrect) {
+                    p1Score += 10;
+                    btn.classList.add('correct');
+                    document.getElementById('p1-status').innerText = "✓ BENAR";
+                } else {
+                    btn.classList.add('wrong');
+                    document.getElementById('p1-status').innerText = "✗ SALAH";
+                }
+            } else {
+                answeredP2 = true;
+                if(isCorrect) {
+                    p2Score += 10;
+                    btn.classList.add('correct');
+                    document.getElementById('p2-status').innerText = "✓ BENAR";
+                } else {
+                    btn.classList.add('wrong');
+                    document.getElementById('p2-status').innerText = "✗ SALAH";
+                }
+            }
+
+            document.getElementById('p1-score').innerText = p1Score;
+            document.getElementById('p2-score').innerText = p2Score;
+
+            if (answeredP1 && answeredP2) {
+                gameActive = false;
+                setTimeout(() => {
+                    curIdx++;
+                    loadDuelQuestion();
+                }, 1000);
+            }
+        }
+
+        function endDuel() {
+            showResultScreen("Duel", p1Score, p2Score);
+        }
+
+        function showResultScreen(mode, s1, s2 = 0) {
+            const screen = document.getElementById('result-screen');
+            const title = document.getElementById('winner-title');
+            const desc = document.getElementById('winner-desc');
+            const icon = document.getElementById('winner-icon');
+            screen.classList.remove('hidden');
+
+            if(mode === "Solo") {
+                title.innerText = "HASIL KUIS";
+                desc.innerText = `Skor Akhir Kamu: ${s1}`;
+                icon.innerText = s1 >= 70 ? "🥳" : "📖";
+            } else {
+                desc.innerText = `Skor Pemain 1: ${s1} | Skor Pemain 2: ${s2}`;
+                if(s1 > s2) {
+                    title.innerText = "PEMAIN 1 MENANG!";
+                    title.classList.add('text-blue-400');
+                    icon.innerText = "🎖️";
+                } else if (s2 > s1) {
+                    title.innerText = "PEMAIN 2 MENANG!";
+                    title.classList.add('text-emerald-400');
+                    icon.innerText = "🎖️";
+                } else {
+                    title.innerText = "HASIL SERI!";
+                    icon.innerText = "🤝";
+                }
+            }
+        }
+    </script>
+</body>
+</html>
